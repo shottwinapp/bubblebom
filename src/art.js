@@ -85,9 +85,34 @@ function floaty(c, a, happy) {
   c.restore();
 }
 
+// Kıyafet: ring = can simidi, plain = ayakta, balloon = sıcak hava balonu
+const BODY = { duck: '#ffd43b', frog: '#69c14e', pig: '#ffb3cb', bear: '#a9713f', bunny: '#fff', penguin: '#3b4a6b', lion: '#ffc857', hippo: '#a596d1' };
+export function animal(c, a, happy, look) {
+  if (look === 'ring') return floaty(c, a, happy);
+  if (look === 'plain') {
+    const col = BODY[a.name];
+    ellipse(c, 0, 41, 27, 6, '#00000026');
+    both(s => ellipse(c, s * 11, 37, 10, 6, a.name === 'duck' || a.name === 'penguin' ? '#ff922b' : col));
+    ellipse(c, 0, 20, 21, 20, col);
+    ellipse(c, 0, 24, 13, 13, '#ffffff80');
+    a.head(c, happy);
+    return;
+  }
+  both(s => line(c, [s * 22, -14, s * 17, 32], '#8a6a4a', 2.5));
+  circle(c, 0, -34, 33, a.ring);
+  ellipse(c, 0, -34, 13, 33, '#ffffff70');
+  ellipse(c, -15, -48, 6, 9, '#ffffff90', 0.6);
+  c.save(); c.translate(0, 27); c.scale(0.72, 0.72);
+  a.head(c, happy);
+  c.beginPath(); c.roundRect ? c.roundRect(-29, 10, 58, 27, 9) : c.rect(-29, 10, 58, 27);
+  c.fillStyle = '#c08a4e'; c.fill();
+  line(c, [-27, 12, 27, 12], '#8f5f2c', 6); line(c, [-24, 24, 24, 24], '#a87538', 4);
+  c.restore();
+}
+
 // Hayvanları bir kez resme çevir, her karede sadece resmi bas (eski telefonlar için)
 export const SPRITE = 130;
-export function makeSprites(px, tints) {
+export function makeSprites(px, tints, look) {
   const make = draw => {
     const cv = document.createElement('canvas');
     cv.width = cv.height = Math.ceil(SPRITE * px);
@@ -97,7 +122,7 @@ export function makeSprites(px, tints) {
     return cv;
   };
   return {
-    animals: ANIMALS.map(a => [false, true].map(h => make(c => floaty(c, a, h)))),
+    animals: ANIMALS.map(a => [false, true].map(h => make(c => animal(c, a, h, look)))),
     bubbles: tints.map(col => make(c => {
       c.translate(0, -8);
       const g = c.createRadialGradient(-14, -16, 6, 0, 0, 58);
@@ -136,36 +161,27 @@ export function elephant(c, x, y, dir, size, angle, puff, col) {
   c.restore();
 }
 
-// Sabit arka plan: çimen, kum, nehir, ağaçlar, çiçekler
+export function tree(c, x, y, s) {
+  ellipse(c, x, y + 4 * s, 24 * s, 7 * s, '#00000022');
+  c.fillStyle = '#9a6a3d'; c.fillRect(x - 5 * s, y - 20 * s, 10 * s, 24 * s);
+  for (const [dx, dy, r] of [[-15, -32, 17], [15, -32, 17], [0, -48, 20], [0, -30, 18]]) circle(c, x + dx * s, y + dy * s, r * s, '#4fae4a');
+  for (const [dx, dy] of [[-12, -36], [12, -30], [2, -50]]) circle(c, x + dx * s, y + dy * s, 3.6 * s, '#ff6b6b');
+}
+
+// Sabit arka plan: çimen, seçili modun zemini, ağaçlar, çiçekler
 // trees: [x, y] listesi (musluk olmayan köşeler)
-export function drawBackground(c, W, H, riverL, riverR, trees) {
+export function drawBackground(c, W, H, riverL, riverR, trees, ground) {
   c.fillStyle = '#8fd66b'; c.fillRect(0, 0, W, H);
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 70; i++) ellipse(c, rnd() * W, rnd() * H, 14 + rnd() * 30, 6 + rnd() * 12, '#7fca5c80');
-  const river = pad => {
-    c.beginPath();
-    for (let y = -10; y <= H + 10; y += 10) c.lineTo(riverL - pad + Math.sin(y / 42) * 7, y);
-    for (let y = H + 10; y >= -10; y -= 10) c.lineTo(riverR + pad + Math.sin(y / 37 + 2) * 7, y);
-    c.closePath();
-  };
-  river(16); c.fillStyle = '#f4dfa0'; c.fill();
-  river(4); c.fillStyle = '#d8f5ff'; c.fill();
-  const g = c.createLinearGradient(riverL, 0, riverR, 0);
-  g.addColorStop(0, '#62c8f0'); g.addColorStop(0.5, '#36a9e1'); g.addColorStop(1, '#62c8f0');
-  river(0); c.fillStyle = g; c.fill();
+  ground(c, W, { l: riverL, r: riverR }); // orta alanı seçili mod çizer (scenes.js)
 
-  const tree = (x, y, s) => {
-    ellipse(c, x, y + 4 * s, 24 * s, 7 * s, '#00000022');
-    c.fillStyle = '#9a6a3d'; c.fillRect(x - 5 * s, y - 20 * s, 10 * s, 24 * s);
-    for (const [dx, dy, r] of [[-15, -32, 17], [15, -32, 17], [0, -48, 20], [0, -30, 18]]) circle(c, x + dx * s, y + dy * s, r * s, '#4fae4a');
-    for (const [dx, dy] of [[-12, -36], [12, -30], [2, -50]]) circle(c, x + dx * s, y + dy * s, 3.6 * s, '#ff6b6b');
-  };
   const flower = (x, y, col) => {
     for (let i = 0; i < 5; i++) circle(c, x + Math.cos(i / 5 * TAU) * 5, y + Math.sin(i / 5 * TAU) * 5, 4, col);
     circle(c, x, y, 3.4, '#ffd43b');
   };
-  for (const [x, y] of trees) tree(x, y, 1);
+  for (const [x, y] of trees) tree(c, x, y, 1);
   for (const [x0, x1] of [[8, riverL - 30], [riverR + 30, W - 8]]) {
     for (let i = 0; i < 8; i++) flower(x0 + rnd() * (x1 - x0), 15 + (i + rnd()) * (H - 30) / 8, ['#fff', '#ff9ecb', '#c5a3ff'][i % 3]);
   }

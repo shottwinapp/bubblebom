@@ -28,7 +28,15 @@ button:focus-visible { outline: calc(3 * var(--u)) solid #14304a; outline-offset
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: calc(13 * var(--u)); background: #0b4f7a99; color: #fff; text-align: center;
 }
-h1 { font-size: calc(52 * var(--u)); line-height: 1.1; text-shadow: 0 calc(4 * var(--u)) 0 #1b6ea3; }
+#home { background: #0b4f7a66; padding-top: calc(112 * var(--u)); }
+#scenes { position: absolute; top: calc(12 * var(--u)); display: flex; gap: calc(10 * var(--u)); }
+#scenes button {
+  width: calc(119 * var(--u)); padding: calc(5 * var(--u)); border-radius: calc(18 * var(--u));
+  background: #ffffffe6; color: #14527a; font-size: calc(15 * var(--u)); font-weight: 700; line-height: 1.5;
+}
+#scenes canvas { display: block; width: 100%; border-radius: calc(13 * var(--u)); }
+#scenes button[aria-pressed="true"] { background: #ffd43b; color: #4a3500; box-shadow: 0 0 0 calc(3 * var(--u)) #fff; }
+h1 { font-size: calc(48 * var(--u)); line-height: 1.1; text-shadow: 0 calc(4 * var(--u)) 0 #1b6ea3; }
 h2 { font-size: calc(32 * var(--u)); line-height: 1.2; }
 h3 { font-size: calc(20 * var(--u)); }
 .row { display: flex; align-items: center; justify-content: center; gap: calc(16 * var(--u)); }

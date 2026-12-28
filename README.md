@@ -20,6 +20,15 @@ Kaybetmek, süre, reklam ve yazı okuma yok.
 | 3 | Üç köşe, üç renk, üç puan |
 | 4 | Dört köşe, dört renk, dört puan |
 
+## Modlar (ana ekranın üstündeki kutucuklar)
+
+| Mod | Hayvanlar |
+| --- | --- |
+| Akan ırmak | Can simidiyle yukarıdan aşağı akar |
+| Su pınarı | Ortadaki göletten fırlar, rastgele gezer, vurulmazsa solup gider |
+| Gökyüzü | Sıcak hava balonuyla aşağıdan yukarı çıkar |
+| Saklambaç | Çalının arkasından çıkar, bekler, yine saklanır |
+
 ## Bilgisayarda çalıştırma
 
 ```
@@ -39,6 +48,7 @@ Uygulama gibi kurulum ve internetsiz oynama HTTPS ister (GitHub Pages yeterli).
 | Dosya | Görev |
 | --- | --- |
 | `src/main.js` | Oyun, dokunma, ekran. Hız ve zorluk ayarları en üstteki `CFG` içinde |
+| `src/scenes.js` | Oyun modları: zemin, hayvanların gelişi, hareketi, süreleri |
 | `src/ui.js`, `src/i18n.js` | Menüler, ayarlar ve diller |
 | `src/art.js` | Hayvanlar, filler, nehir (hepsi kodla çizilir) |
 | `src/audio.js` | Müzik ve sesler (hepsi kodla üretilir) |
@@ -48,5 +58,5 @@ Uygulama gibi kurulum ve internetsiz oynama HTTPS ister (GitHub Pages yeterli).
 
 1. **Web sürümü** (bu sürüm): gerçek telefonlarda deneme, hız ve tuş ayarı
 2. **Kurulabilir sürüm:** GitHub Pages üzerinden ana ekrana ekleme
-3. **İçerik:** yeni sahneler (deniz, uzay), yeni hayvanlar ve sesleri
+3. **İçerik:** yeni modlar, yeni hayvanlar ve sesleri
 4. **Market:** aynı kod Capacitor ile paketlenip App Store ve Google Play'e

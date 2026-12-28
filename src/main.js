@@ -3,11 +3,10 @@ import { initUI, setResumable, show, showPause, store } from './ui.js';
 import { t as tr } from './i18n.js';
 import { ANIMALS, SPRITE, TRUNK, makeSprites, drawBackground, elephant, star, circle } from './art.js';
 
-// ---- Ayarlar: oyunun hissini değiştirmek için buraya bak ----
+import { SCENES, bush } from './scenes.js';
+
+// ---- Ayarlar: oyunun hissini değiştirmek için buraya bak (modlara özel olanlar scenes.js içinde) ----
 const CFG = {
-  maxTargets: 6,          // aynı anda nehirdeki hayvan
-  spawnEvery: 0.55,       // saniye
-  targetSpeed: [20, 36],  // hayvanların akış hızı
   fireEvery: 0.13,        // basılı tutarken baloncuk aralığı (sn)
   bubbleSpeed: 400,
   angles: [-1.25, 0.1],   // alttaki musluğun en yukarı ve en aşağı açısı (üsttekiler bunun aynası)
@@ -41,6 +40,7 @@ let W = 800, scale = 1, px = 1, rotated = false, sprites = null, bg = null;
 let river = { l: 260, r: 540 };
 let running = false, time = 0, spawnT = 0, total = 0, partyT = 0;
 let targets = [], bubbles = [], bits = [], stars = [];
+let scene = SCENES[0], demo = true, look = ''; // demo: menü arkasında hayvanlar gezinsin
 let mode = 1, players = [], taps = []; // taps: musluklar
 
 function setMode(n, scores = []) {
@@ -51,9 +51,18 @@ function setMode(n, scores = []) {
     pointer: null, held: false, knob: 0.5, angle: corner[0] === 'T' ? 0.57 : -0.57, cool: 0, puff: 0,
   }));
   total = players.reduce((s, p) => s + p.score, 0);
-  targets = []; bubbles = []; bits = []; stars = []; partyT = 0; spawnT = 0;
+  stars = []; bits = []; partyT = 0;
+  resetField();
+}
+function setScene(id) {
+  scene = SCENES.find(s => s.id === id) || SCENES[0];
+  store.set('scene', scene.id);
+  resetField();
+}
+function resetField() {
+  targets = []; bubbles = []; spawnT = scene.every;
   layout();
-  [90, 200, 310].forEach(y => spawn(y));
+  scene.first.forEach(y => spawn(y));
   draw();
 }
 
@@ -105,14 +114,14 @@ function layout() {
   river = { l: W / 2 - half, r: W / 2 + half };
   for (const t of targets) t.x = river.l + (t.x - old.l) / (old.r - old.l) * (river.r - river.l);
 
-  if (newPx !== px || !sprites) { px = newPx; sprites = makeSprites(px, COLORS.map(c => c.tint)); }
+  if (newPx !== px || look !== scene.look) { px = newPx; look = scene.look; sprites = makeSprites(px, COLORS.map(c => c.tint), look); }
   bg = document.createElement('canvas');
   bg.width = canvas.width; bg.height = canvas.height;
   const c = bg.getContext('2d');
   c.scale(px, px);
   const used = MODES[mode].map(m => m[0]);
   const trees = [['TL', inL + 34], ['TR', W - inR - 34]].filter(q => !used.includes(q[0])).map(q => [q[1], 84]);
-  drawBackground(c, W, H, river.l, river.r, trees);
+  drawBackground(c, W, H, river.l, river.r, trees, scene.ground);
   draw();
 }
 
@@ -167,17 +176,35 @@ function keyboard(dt) {
 }
 
 // ---- Oyun ----
-function spawn(y = -55) {
-  for (let tries = 0; tries < 8; tries++) {
-    const x = rand(river.l + 45, river.r - 45);
-    if (targets.some(t => !t.caught && Math.hypot(t.x - x, t.y - y) < 92)) continue;
-    const all = ANIMALS.map((_, i) => i), fresh = all.filter(i => !targets.some(t => t.kind === i));
-    const pool = fresh.length ? fresh : all; // hepsi ekrandaysa tekrar serbest
-    const kind = pool[Math.floor(Math.random() * pool.length)];
-    const a = ANIMALS[kind];
-    targets.push({ kind, x, y, r: a.r, hp: a.hp + CFG.extraHits, hits: 0, seen: 0, v: rand(...CFG.targetSpeed), settle: rand(70, 290), ph: rand(0, 6), squash: 0, caught: 0, by: 0 });
-    return;
-  }
+function spawn(y) {
+  const place = scene.spawn(river, targets, y || undefined);
+  if (!place) return;
+  const all = ANIMALS.map((_, i) => i), fresh = all.filter(i => !targets.some(t => t.kind === i));
+  const pool = fresh.length ? fresh : all; // hepsi ekrandaysa tekrar serbest
+  const kind = pool[Math.floor(Math.random() * pool.length)], a = ANIMALS[kind];
+  targets.push({
+    kind, r: Math.max(a.r, place.rMin || 0), hp: a.hp + CFG.extraHits, hits: 0, seen: 0, age: 0, on: false, s: 1, a: 1,
+    ph: rand(0, 6), squash: 0, caught: 0, by: 0, ...place,
+  });
+}
+
+const HOLD = 0.8, FLY = 2.1; // yakalanan hayvan: yerinde bekleme, toplam süre (sn)
+function updateTargets(dt) {
+  spawnT -= dt;
+  if (spawnT <= 0 && targets.filter(t => !t.caught).length < scene.max(river)) { spawn(); spawnT = scene.every; }
+  targets = targets.filter(t => {
+    t.squash = Math.max(0, t.squash - dt * 5);
+    if (!t.caught) {
+      t.age += dt;
+      const stays = scene.move(t, dt, river, targets);
+      if (t.on) t.seen += dt;
+      return stays;
+    }
+    // önce yerinde büyüsün ki çocuk kimi yakaladığını görsün, sonra uçsun
+    t.caught += dt;
+    if (t.caught > HOLD) { t.y -= 95 * dt; t.x += Math.sin(t.caught * 6) * 26 * dt; }
+    return t.caught < FLY;
+  });
 }
 
 function fire(p) {
@@ -215,7 +242,6 @@ function catchTarget(t, side) {
   }
 }
 
-const HOLD = 0.8, FLY = 2.1; // yakalanan hayvan: yerinde bekleme, toplam süre (sn)
 function update(dt) {
   time += dt;
   keyboard(dt);
@@ -230,26 +256,10 @@ function update(dt) {
     if (p.held && p.cool <= 0) fire(p);
   }
 
-  spawnT -= dt;
-  if (spawnT <= 0 && targets.filter(t => !t.caught).length < CFG.maxTargets) { spawn(); spawnT = CFG.spawnEvery; }
-
-  for (const t of targets) {
-    t.squash = Math.max(0, t.squash - dt * 5);
-    if (t.y > 30) t.seen += dt;
-    if (t.caught) { // önce yerinde büyüsün ki çocuk kimi yakaladığını görsün, sonra uçsun
-      t.caught += dt;
-      if (t.caught > HOLD) { t.y -= 95 * dt; t.x += Math.sin(t.caught * 6) * 26 * dt; }
-    }
-    else {
-      // Kendi durağına kadar hızlı gelsin (önü doluysa beklesin), sonra yavaş aksın
-      const clear = !targets.some(o => o !== t && !o.caught && o.y > t.y && Math.hypot(o.x - t.x, o.y - t.y) < 95);
-      t.y += t.v * (t.y < t.settle && clear ? 4 : 1) * dt;
-    }
-  }
-  targets = targets.filter(t => t.caught < FLY && t.y < H + 60);
+  updateTargets(dt);
 
   // Sadece ekranda iyice görünmüş hayvanlar vurulabilir
-  const visible = t => !t.caught && t.seen >= CFG.visibleFirst && t.y < H;
+  const visible = t => !t.caught && t.on && t.seen >= CFG.visibleFirst && t.y > 0 && t.y < H;
   for (const b of bubbles) {
     b.age += dt;
     const live = targets.filter(visible);
@@ -263,7 +273,7 @@ function update(dt) {
     b.vy = clamp(b.vy, -CFG.bubbleSpeed, CFG.bubbleSpeed);
     b.x += b.vx * dt;
     b.y += (b.vy + Math.sin(b.age * 14 + b.r) * 22) * dt;
-    const t = live.find(q => Math.hypot(q.x - b.x, q.y - b.y) < q.r + b.r);
+    const t = live.find(q => Math.hypot(q.x - b.x, q.y - b.y) < q.r * q.s + b.r);
     if (t) {
       b.dead = true; t.hp--; t.hits++; t.squash = 1;
       splash(b.x, b.y, 5, ['#fff', '#d6f6ff']);
@@ -290,18 +300,6 @@ function sprite(img, x, y, sx, sy = sx, rot = 0) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sx, sy);
   ctx.drawImage(img, -SPRITE / 2, -SPRITE / 2, SPRITE, SPRITE);
   ctx.restore();
-}
-
-function drawWater() {
-  ctx.strokeStyle = '#ffffff70'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-  const w = river.r - river.l;
-  ctx.beginPath();
-  for (let i = 0; i < 12; i++) {
-    const x = river.l + 26 + ((i * 0.618) % 1) * (w - 70);
-    const y = (i * 71 + time * (26 + i % 3 * 6)) % (H + 40) - 20;
-    ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 9, y + 7, x + 18, y); ctx.quadraticCurveTo(x + 27, y - 7, x + 36, y);
-  }
-  ctx.stroke();
 }
 
 function drawRainbow() {
@@ -347,28 +345,41 @@ function drawScore(p) {
   ctx.restore();
 }
 
+function drawTarget(t) {
+  if (t.a <= 0) return;
+  const q = Math.sin(t.squash * Math.PI) * 0.14, s = t.s;
+  ctx.globalAlpha = t.a;
+  sprite(sprites.animals[t.kind][0], t.x, t.y + Math.sin(time * 2 + t.ph) * 3, s * (1 + q), s * (1 - q), Math.sin(time * 1.6 + t.ph) * 0.07);
+  // üstünde biriken köpükler: kaç kez vurulduğu görünsün
+  for (let i = 0; i < t.hits; i++) sprite(sprites.bubbles[0], t.x + [-27, 27, 0, -14][i] * s, t.y + [8, 2, 20, -30][i] * s, 0.24);
+  ctx.globalAlpha = 1;
+}
+function drawCaught(t) {
+  const k = Math.min(1, t.caught * 5), grow = t.s * (1 + 0.2 * Math.min(1, t.caught * 3));
+  ctx.globalAlpha = clamp((FLY - t.caught) * 2.5, 0, 1);
+  sprite(sprites.animals[t.kind][1], t.x, t.y, (1 - 0.12 * k) * grow, undefined, Math.sin(t.caught * 7) * 0.15);
+  sprite(sprites.bubbles[t.by], t.x, t.y, 0.95 * k * grow);
+  ctx.globalAlpha = 1;
+}
+
 function draw() {
   if (!bg) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(bg, 0, 0);
   ctx.setTransform(px, 0, 0, px, 0, 0);
-  drawWater();
+  scene.live(ctx, river, time);
   if (partyT > 0) drawRainbow();
 
-  for (const t of targets) {
-    if (t.caught) {
-      const k = Math.min(1, t.caught * 5), grow = 1 + 0.2 * Math.min(1, t.caught * 3);
-      ctx.globalAlpha = clamp((FLY - t.caught) * 2.5, 0, 1);
-      sprite(sprites.animals[t.kind][1], t.x, t.y, (1 - 0.12 * k) * grow, undefined, Math.sin(t.caught * 7) * 0.15);
-      sprite(sprites.bubbles[t.by], t.x, t.y, 0.95 * k * grow);
-      ctx.globalAlpha = 1;
-    } else {
-      const q = Math.sin(t.squash * Math.PI) * 0.14;
-      sprite(sprites.animals[t.kind][0], t.x, t.y + Math.sin(time * 2 + t.ph) * 3, 1 + q, 1 - q, Math.sin(time * 1.6 + t.ph) * 0.07);
-      // üstünde biriken köpükler: kaç kez vurulduğu görünsün
-      for (let i = 0; i < t.hits; i++) sprite(sprites.bubbles[0], t.x + [-27, 27, 0, -14][i], t.y + [8, 2, 20, -30][i], 0.24);
-    }
-  }
+  const live = targets.filter(t => !t.caught);
+  if (scene.spots) {
+    // çalılar arkadan öne: önce hayvan, sonra önündeki çalı
+    scene.spots(river).forEach((p, i) => {
+      const t = live.find(q => q.spot === i);
+      if (t) drawTarget(t);
+      bush(ctx, p.x, p.y, t && t.age < 0.8 ? Math.sin(t.age * 40) * 0.09 : 0);
+    });
+  } else live.forEach(drawTarget);
+  for (const t of targets) if (t.caught) drawCaught(t);
   for (const p of taps) elephant(ctx, p.x, p.y, p.dir, p.size, p.angle, p.puff, COLORS[p.owner]);
   for (const b of bubbles) sprite(sprites.bubbles[b.side], b.x, b.y, b.r / 58 * Math.min(1, 0.4 + b.age * 5));
   for (const b of bits) { ctx.globalAlpha = Math.min(1, b.life * 3); circle(ctx, b.x, b.y, b.r, b.col); }
@@ -385,7 +396,7 @@ let last = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0);
   last = now;
-  if (running) update(dt); else time += dt; // menüde sadece su kıpırdar
+  if (running) update(dt); else { time += dt; if (demo) updateTargets(dt); }
   draw();
   snd.music();
   requestAnimationFrame(frame);
@@ -416,7 +427,7 @@ function loadSaved() {
 }
 function play() {
   show(null);
-  running = true;
+  running = true; demo = false;
   // Android geri tuşu oyundan çıkarmasın, durdurma penceresini açsın
   if (!history.state?.playing) history.pushState({ playing: true }, '');
   save(); setResumable(true);
@@ -430,12 +441,14 @@ function pause() {
 }
 function letGo() { for (const p of taps) { p.held = false; p.pointer = null; } keys.clear(); }
 
+scene = SCENES.find(s => s.id === store.get('scene')) || SCENES[0];
 initUI({
   colors: COLORS,
   onPlayers: n => { setMode(n); play(); },
   onResume: play,
   onPause: pause,
-  onHome: () => show('home'),
+  onHome: () => { demo = true; show('home'); },
+  scenes: SCENES, scene: scene.id, onScene: setScene,
 });
 addEventListener('popstate', pause);
 addEventListener('blur', letGo);
@@ -460,5 +473,5 @@ requestAnimationFrame(frame);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (new URLSearchParams(location.search).has('debug')) {
-  window.game = { CFG, update, draw, state: () => ({ W, river, rotated, total, mode, players, taps, targets, bubbles, bits, running }) };
+  window.game = { CFG, update, draw, state: () => ({ W, river, rotated, total, mode, scene, look, demo, players, taps, targets, bubbles, bits, running }) };
 }
