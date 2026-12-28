@@ -1,16 +1,24 @@
 # Bubble Bom
 
-3-4 yaş çocuklar için, aynı telefonda iki kişilik su baloncuğu oyunu.
-Sol ve sağ kıyıdaki filler hortumlarıyla baloncuk sıkar, nehirde yüzen hayvanlar baloncuğa girip uçar.
+3-4 yaş çocuklar için, aynı telefonda veya tablette 1-4 kişilik su baloncuğu oyunu.
+Köşelerdeki filler hortumlarıyla baloncuk sıkar, nehirde yüzen hayvanlar baloncuğa girip uçar.
 Kaybetmek, süre, reklam ve yazı okuma yok.
 
 ## Nasıl oynanır
 
 - Kendi tarafındaki büyük tuşa **bas**: baloncuk çıkar. **Basılı tut**: sürekli çıkar.
 - Parmağını kaldırmadan **yukarı / aşağı kaydır**: hortum döner.
-- Her hayvan 1 yıldız; toplam her 10 hayvanda gökkuşağı kutlaması.
-- Üstteki hoparlör tuşu müziği ve sesleri kapatır.
-- Bilgisayarda: sol oyuncu `W` `S` + `D`, sağ oyuncu `↑` `↓` + `←`.
+- Her hayvan 1 yıldız. Gökkuşağı kutlaması: tek kişide 10, çok kişide toplam 20 hayvanda bir.
+- Üstteki ✕ oyunu durdurur ve puanları gösterir; ana ekrana dönülse de kalınan yerden devam edilebilir.
+- Ses ve dil **Ayarlar** ekranındadır.
+- Bilgisayarda: sol alt `W` `S` + `D`, sağ alt `↑` `↓` + `←`.
+
+| Oyuncu | Musluklar |
+| --- | --- |
+| 1 | Sol alt ve sağ alt, aynı renk, tek puan |
+| 2 | Dört köşe; sol kıyı oyuncu 1, sağ kıyı oyuncu 2 |
+| 3 | Üç köşe, üç renk, üç puan |
+| 4 | Dört köşe, dört renk, dört puan |
 
 ## Bilgisayarda çalıştırma
 
@@ -31,6 +39,7 @@ Uygulama gibi kurulum ve internetsiz oynama HTTPS ister (GitHub Pages yeterli).
 | Dosya | Görev |
 | --- | --- |
 | `src/main.js` | Oyun, dokunma, ekran. Hız ve zorluk ayarları en üstteki `CFG` içinde |
+| `src/ui.js`, `src/i18n.js` | Menüler, ayarlar ve diller |
 | `src/art.js` | Hayvanlar, filler, nehir (hepsi kodla çizilir) |
 | `src/audio.js` | Müzik ve sesler (hepsi kodla üretilir) |
 | `sw.js`, `manifest.webmanifest` | Kurulum ve internetsiz çalışma |

@@ -1,7 +1,8 @@
 // Tüm sesler Web Audio ile üretilir; ses dosyası yok.
 let ctx = null, master = null, muted = false;
 
-export function unlock() {
+export function unlock(onlyResume) {
+  if (onlyResume === true && !ctx) return;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   if (!ctx) {
@@ -39,9 +40,12 @@ function tone(from, to, dur, vol, { type = 'sine', delay = 0 } = {}) {
 }
 
 const SCALE = [523, 587, 659, 784, 880, 1047];
-export const blow = side => {
-  const f = (side ? 420 : 320) * (0.9 + Math.random() * 0.3);
-  tone(f, f * 1.7, 0.09, 0.1);
+let lastBlow = 0;
+export const blow = i => {
+  if (!ctx || ctx.currentTime - lastBlow < 0.075) return; // çok musluk birlikteyken gürültü olmasın
+  lastBlow = ctx.currentTime;
+  const f = (310 + i * 45) * (0.9 + Math.random() * 0.3);
+  tone(f, f * 1.7, 0.09, 0.09);
 };
 export const hit = () => tone(900, 380, 0.08, 0.22);
 export const caught = n => {
