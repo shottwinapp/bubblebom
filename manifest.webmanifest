@@ -1,7 +1,7 @@
 {
-  "name": "Bubble Bom",
-  "short_name": "Bubble Bom",
-  "description": "3-4 yaş çocuklar için iki kişilik su baloncuğu oyunu",
+  "name": "Bubble Balloon",
+  "short_name": "Bubble Balloon",
+  "description": "3-4 yaş çocuklar için 1-4 kişilik, öğreten su baloncuğu oyunu",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

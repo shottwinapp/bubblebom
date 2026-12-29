@@ -1,7 +1,7 @@
 // İnternetsiz çalışma. Önce ağdan taze sürüm alınır, ağ yoksa kayıtlı kopya açılır.
 const PREFIX = 'bubblebom-';
-const CACHE = PREFIX + 'v3';
-const FILES = ['./', 'style.css', 'manifest.webmanifest', 'src/main.js', 'src/art.js', 'src/audio.js', 'src/ui.js', 'src/scenes.js', 'src/i18n.js',
+const CACHE = PREFIX + 'v4';
+const FILES = ['./', 'style.css', 'manifest.webmanifest', 'src/main.js', 'src/art.js', 'src/audio.js', 'src/ui.js', 'src/scenes.js', 'src/items.js', 'src/privacy.js', 'privacy.html', 'src/i18n.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

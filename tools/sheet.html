@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Çizim kontrol sayfası</title>
+<body style="margin:0;background:#8fd66b"><canvas id="c"></canvas>
+<script type="module">
+import { allItems, nameOf } from '../src/items.js';
+const look = new URLSearchParams(location.search).get('look');
+const { animal } = await import('../src/art.js');
+const rows = [...allItems('animals', 'tr'), ...allItems('fruits', 'tr'), ...allItems('vegs', 'tr'), ...allItems('numbers', 'tr').slice(0, 10), ...allItems('letters', 'tr').slice(0, 10)];
+const cv = document.getElementById('c'); cv.width = 1300; cv.height = 1040; const c = cv.getContext('2d');
+rows.forEach((o, i) => { c.save(); c.translate(65 + i % 10 * 130, 72 + Math.floor(i / 10) * 130); c.scale(1.25, 1.25);
+  look ? animal(c, o, i % 2 === 1, look) : o.head(c, i % 2 === 1); c.restore();
+  c.font = '13px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText(nameOf(o, 'tr'), 65 + i % 10 * 130, 126 + Math.floor(i / 10) * 130); });
+</script>

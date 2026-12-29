@@ -2,14 +2,14 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Bubble Bom</title>
+<title>Bubble Balloon</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="description" content="3-4 yaş çocuklar için 1-4 kişilik su baloncuğu oyunu">
+<meta name="description" content="3-4 yaş çocuklar için 1-4 kişilik, öğreten su baloncuğu oyunu">
 <meta name="theme-color" content="#7ecb5f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Bubble Bom">
+<meta name="apple-mobile-web-app-title" content="Bubble Balloon">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -21,8 +21,9 @@
   <button id="close" type="button" data-label="close" hidden>✕</button>
 
   <section class="screen" id="home">
-    <div id="scenes"></div>
-    <h1>Bubble Bom</h1>
+    <div id="topics" class="tiles"></div>
+    <div id="scenes" class="tiles"></div>
+    <h1>Bubble Balloon</h1>
     <button id="resume" class="big green" type="button" data-t="resume" hidden></button>
     <div class="row">
       <button id="start" class="big orange" type="button"></button>
@@ -36,8 +37,24 @@
     <button class="back" type="button" data-label="back">‹</button>
     <h2 data-t="settings"></h2>
     <div class="row"><h3 data-t="sound"></h3><button id="sound" type="button"></button></div>
+    <div class="row"><h3 data-t="stickers"></h3><div id="amounts"></div></div>
     <h3 data-t="language"></h3>
     <div id="langs"></div>
+    <button id="open-privacy" type="button" data-t="privacy"></button>
+  </section>
+
+  <section class="screen" id="gate" hidden>
+    <button class="back" type="button" data-label="back">‹</button>
+    <h2 data-t="gate"></h2>
+    <p data-t="gateHint"></p>
+    <div id="sum" dir="ltr" aria-live="polite"></div>
+    <div id="keys" dir="ltr"></div>
+  </section>
+
+  <section class="screen" id="privacy" hidden>
+    <button class="back" type="button" data-label="back">‹</button>
+    <h2 data-t="privacy"></h2>
+    <div id="privacy-text" tabindex="0"></div>
   </section>
 
   <section class="screen" id="players" hidden>
@@ -47,11 +64,12 @@
   </section>
 
   <section class="screen" id="pause" hidden>
-    <h2 data-t="scores"></h2>
+    <h2 id="result"></h2>
     <div id="scores"></div>
     <div class="row">
       <button id="go-home" class="big blue" type="button" data-t="home"></button>
       <button id="continue" class="big green" type="button" data-t="cont"></button>
+      <button id="again" class="big orange" type="button" data-t="again" hidden></button>
     </div>
   </section>
 </div>

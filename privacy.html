@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Bubble Balloon - Gizlilik / Privacy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; font: 1.05rem/1.6 system-ui, sans-serif; color: #17324a; background: #fff; }
+  section { border-top: 1px solid #cddbe5; padding-top: 1rem; margin-top: 2rem; }
+  p { margin: .7rem 0; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>Bubble Balloon</h1>
+<main id="all"></main>
+<script type="module">
+  import { PRIVACY, fillPrivacy } from './src/privacy.js';
+  const want = (navigator.language || 'en').slice(0, 2), langs = Object.keys(PRIVACY);
+  for (const l of langs.sort((a, b) => (b === want) - (a === want))) {
+    const s = document.createElement('section'), h = document.createElement('h2'), d = document.createElement('div');
+    s.lang = l; s.dir = l === 'ar' ? 'rtl' : 'ltr'; h.textContent = PRIVACY[l][0];
+    fillPrivacy(d, l); s.append(h, d); document.getElementById('all').append(s);
+  }
+</script>
+</body>
+</html>

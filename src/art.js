@@ -1,31 +1,31 @@
 // Bütün çizimler kodla yapılır: her cihazda aynı görünür, telif sorunu yoktur.
 const TAU = Math.PI * 2;
-const INK = '#3b2f3a';
+export const INK = '#3b2f3a';
 
 export function circle(c, x, y, r, fill) { ellipse(c, x, y, r, r, fill); }
 export function ellipse(c, x, y, rx, ry, fill, rot = 0) {
   c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fillStyle = fill; c.fill();
 }
-function line(c, pts, color, w) {
+export function line(c, pts, color, w) {
   c.beginPath(); c.moveTo(pts[0], pts[1]);
   if (pts.length === 6) c.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]);
   else for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
   c.strokeStyle = color; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke();
 }
-const both = fn => { fn(-1); fn(1); };
+export const both = fn => { fn(-1); fn(1); };
 
-function eyes(c, y, gap, happy, r = 4) {
+export function eyes(c, y, gap, happy, r = 4) {
   both(s => {
     if (happy) line(c, [s * gap - 5, y + 2, s * gap, y - 6, s * gap + 5, y + 2], INK, 3);
     else { circle(c, s * gap, y, r, INK); circle(c, s * gap + 1.4, y - 1.5, r * 0.38, '#fff'); }
   });
 }
-function smile(c, y, w, happy) {
+export function smile(c, y, w, happy) {
   if (happy) {
     c.beginPath(); c.arc(0, y, w, 0, Math.PI); c.closePath(); c.fillStyle = '#a8324a'; c.fill();
   } else line(c, [-w, y, 0, y + w, w, y], INK, 2.6);
 }
-const cheeks = (c, y, gap) => both(s => ellipse(c, s * gap, y, 5, 3.4, '#ff8fa388'));
+export const cheeks = (c, y, gap) => both(s => ellipse(c, s * gap, y, 5, 3.4, '#ff8fa388'));
 
 // Her hayvan: head(c, mutlu mu), can simidi rengi, yarıçap, kaç baloncukta yakalanır
 export const ANIMALS = [
@@ -87,10 +87,17 @@ function floaty(c, a, happy) {
 
 // Kıyafet: ring = can simidi, plain = ayakta, balloon = sıcak hava balonu
 const BODY = { duck: '#ffd43b', frog: '#69c14e', pig: '#ffb3cb', bear: '#a9713f', bunny: '#fff', penguin: '#3b4a6b', lion: '#ffc857', hippo: '#a596d1' };
+// a: items.js içindeki herhangi bir öğe (hayvan, meyve, sebze, rakam, harf)
 export function animal(c, a, happy, look) {
   if (look === 'ring') return floaty(c, a, happy);
   if (look === 'plain') {
-    const col = BODY[a.name];
+    const col = a.body || BODY[a.name];
+    if (!col) { // meyve, sebze, rakam, harf: gövde yok, sadece ayaklar
+      ellipse(c, 0, 41, 27, 6, '#00000026');
+      both(s => { line(c, [s * 8, 20, s * 9, 36], '#5a4a55', 4.5); ellipse(c, s * 12, 37, 9, 5, '#5a4a55'); });
+      c.save(); c.translate(0, 10); a.head(c, happy); c.restore();
+      return;
+    }
     ellipse(c, 0, 41, 27, 6, '#00000026');
     both(s => ellipse(c, s * 11, 37, 10, 6, a.name === 'duck' || a.name === 'penguin' ? '#ff922b' : col));
     ellipse(c, 0, 20, 21, 20, col);
@@ -110,9 +117,10 @@ export function animal(c, a, happy, look) {
   c.restore();
 }
 
-// Hayvanları bir kez resme çevir, her karede sadece resmi bas (eski telefonlar için)
+// Her öğeyi ilk gerektiğinde bir kez resme çevir, sonra sadece resmi bas (eski telefonlar için)
 export const SPRITE = 130;
 export function makeSprites(px, tints, look) {
+  px = Math.min(px, 3);
   const make = draw => {
     const cv = document.createElement('canvas');
     cv.width = cv.height = Math.ceil(SPRITE * px);
@@ -121,8 +129,13 @@ export function makeSprites(px, tints, look) {
     draw(c);
     return cv;
   };
+  const cache = new Map();
   return {
-    animals: ANIMALS.map(a => [false, true].map(h => make(c => animal(c, a, h, look)))),
+    item(a, happy) {
+      const key = `${a.topic}/${a.id}/${happy}`;
+      if (!cache.has(key)) cache.set(key, make(c => animal(c, a, happy, look)));
+      return cache.get(key);
+    },
     bubbles: tints.map(col => make(c => {
       c.translate(0, -8);
       const g = c.createRadialGradient(-14, -16, 6, 0, 0, 58);

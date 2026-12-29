@@ -68,21 +68,53 @@ const CHORDS = [[48, 64, 67], [53, 65, 69], [55, 62, 67], [48, 64, 67], [57, 64,
 const STEP = 60 / 108 / 2;
 const MUSIC = 0.11; // müzik yüksekliği; efektlerin altında kalmalı
 const hz = n => 440 * 2 ** ((n - 69) / 12);
-let step = 0, nextAt = 0;
+let step = 0, nextAt = 0, ducked = 1; // ducked: müzik kısma katsayısı
 
 // Her karede çağrılır, önümüzdeki çeyrek saniyenin notalarını sıraya koyar
 export function music() {
   if (!ctx || ctx.state !== 'running') return;
   if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05;
   while (nextAt < ctx.currentTime + 0.25) {
-    const delay = nextAt - ctx.currentTime, n = MELODY[step], i = step % 8, ch = CHORDS[step >> 3];
+    const vol = MUSIC * ducked, delay = nextAt - ctx.currentTime, n = MELODY[step], i = step % 8, ch = CHORDS[step >> 3];
     if (n) {
-      tone(hz(n), hz(n), 0.42, MUSIC, { delay });
-      tone(hz(n + 12), hz(n + 12), 0.14, MUSIC * 0.3, { delay }); // ksilofon tınısı
+      tone(hz(n), hz(n), 0.42, vol, { delay });
+      tone(hz(n + 12), hz(n + 12), 0.14, vol * 0.3, { delay }); // ksilofon tınısı
     }
-    if (i === 0 || i === 4) tone(hz(ch[0]), hz(ch[0]), 0.4, MUSIC * 0.9, { type: 'triangle', delay });
-    if (i === 2 || i === 6) for (const c of ch.slice(1)) tone(hz(c), hz(c), 0.18, MUSIC * 0.35, { type: 'triangle', delay });
+    if (i === 0 || i === 4) tone(hz(ch[0]), hz(ch[0]), 0.4, vol * 0.9, { type: 'triangle', delay });
+    if (i === 2 || i === 6) for (const c of ch.slice(1)) tone(hz(c), hz(c), 0.18, vol * 0.35, { type: 'triangle', delay });
     step = (step + 1) % MELODY.length;
     nextAt += STEP;
   }
 }
+
+// ---- Sesli okuma: cihazın kendi sesiyle, seçili dilde ----
+const LOCALE = { tr: 'tr-TR', en: 'en-US', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', ru: 'ru-RU', ar: 'ar-SA' };
+const synth = window.speechSynthesis;
+let primed = false, current = null; // current: bazı tarayıcılar okunan nesneyi erken siler
+synth?.getVoices(); // liste geç dolar, önceden iste
+
+// iOS ilk okumayı ancak bir dokunuş sırasında kabul eder
+export function primeSpeech() {
+  if (primed || !synth) return;
+  primed = true;
+  const u = new SpeechSynthesisUtterance(' ');
+  u.volume = 0;
+  synth.speak(u);
+}
+export function hush() { ducked = 1; synth?.cancel(); }
+// done: okuma bitince veya okunamıyorsa çağrılır
+export function say({ text, lang }, done) {
+  if (!synth || muted) return done();
+  const voices = synth.getVoices(), mine = voices.filter(v => v.lang.toLowerCase().startsWith(lang));
+  if (voices.length && !mine.length) return done(); // bu dilde ses yok: yanlış aksanla okutma
+  synth.cancel();
+  const u = current = new SpeechSynthesisUtterance(text);
+  u.lang = LOCALE[lang];
+  const v = mine.find(x => x.localService && x.lang.replace('_', '-') === u.lang) || mine.find(x => x.localService) || mine[0];
+  if (v) u.voice = v;
+  u.rate = 0.85; u.pitch = 1.15;
+  ducked = 0.25; // okurken müzik kısılsın
+  u.onend = u.onerror = () => { if (current === u) { ducked = 1; done(); } };
+  synth.speak(u);
+}
+export const stick = () => { tone(700, 1100, 0.1, 0.25); tone(1320, 1320, 0.22, 0.22, { type: 'triangle', delay: 0.09 }); };
